@@ -12,7 +12,7 @@
       <textarea id="brief" required maxlength="1800" rows="5" placeholder="Describe your work, audience, visual vibe, and any public media or artwork links to feature."></textarea>
       <div class="actions"><button id="example" type="button" class="quiet">Try a music sample</button><button id="example-art" type="button" class="quiet">Try an artist sample</button></div>
       <label for="route">Where AI runs</label>
-      <select id="route"><option value="device">Gemini Nano � on device only</option><option value="hybrid">Firebase � on device with cloud fallback</option><option value="cloud">Firebase � cloud only (direct)</option><option value="ollama">Ollama � local CPU</option></select>
+      <select id="route"><option value="device">Gemini Nano · on device only</option><option value="hybrid">Firebase · on device with cloud fallback</option><option value="cloud">Firebase · cloud only (direct)</option><option value="ollama">Ollama · local CPU</option></select>
       <label id="consent-row" hidden><input id="consent" type="checkbox"> Allow this brief to be processed by Firebase, including cloud inference</label>
       <label id="model-row" hidden>Installed Ollama model <select id="model"></select><button id="refresh" type="button" class="quiet">Refresh models</button></label>
       <p id="setup" aria-live="polite"></p>
@@ -44,15 +44,15 @@
         <label>Public livestream URL<input name="streamUrl" type="url" maxlength="600" placeholder="YouTube or Twitch channel/live URL"></label>
       </div></details>
       <div class="subsection"><div class="subsection-title"><h3>Page sections</h3><button id="add-section" class="quiet" type="button">Add section</button></div><div id="section-editor"></div></div>
-      <div class="subsection"><div class="subsection-title"><h3>Media embeds</h3><span>YouTube � Spotify � SoundCloud � Twitch</span></div>
+      <div class="subsection"><div class="subsection-title"><h3>Media embeds</h3><span>YouTube · Spotify · SoundCloud · Twitch</span></div>
         <div id="media-form" class="media-form" role="group" aria-label="Add a media embed">
           <label>Type<select id="media-provider"><option value="youtube">YouTube</option><option value="spotify">Spotify</option><option value="soundcloud">SoundCloud</option><option value="twitch">Twitch</option><option value="link">Website link</option></select></label>
-          <label>Label<input id="media-label" required maxlength="48" placeholder="New single"></label>
-          <label>Public URL<input id="media-url" type="url" required maxlength="600" placeholder="https://."></label>
+          <label>Label<input id="media-label" maxlength="48" placeholder="New single"></label>
+          <label>Public URL<input id="media-url" type="url" maxlength="600" placeholder="https://."></label>
           <button id="media-add" type="button">Add media</button>
         </div><div id="media-editor"></div>
       </div>
-      <div class="actions"><button>Save complete design on this device</button><button id="restore" type="button" class="quiet">Reopen saved page</button><button id="export" type="button" class="quiet">Export page JSON</button></div>
+      <div class="actions"><button>Save complete design on this device</button><button id="restore" title="Reopen a saved page. Drop JSON here or press Ctrl/Command+O to import." type="button" class="quiet">Reopen saved page</button><button id="export" type="button" class="quiet">Export page JSON</button></div>
     </form>
   </section>
   <article id="preview" class="layout-editorial" aria-labelledby="page-title">
@@ -62,7 +62,7 @@
       <div class="hero-copy"><p id="page-kicker" class="preview-kicker">Creator page</p><h2 id="page-title">Your page title</h2><p id="page-tagline"></p><p id="page-about"></p><a id="page-action" class="page-action" hidden></a></div>
       <img id="page-artwork" alt="" hidden>
     </div>
-    <div class="page-body"><div id="page-sections" class="page-sections"></div><div id="page-widgets" class="page-widgets"><section id="stream-panel" class="widget stream-panel" hidden><h3>Live on air</h3><p>OBS-compatible stream embed � OBS remains your broadcast app.</p><div id="stream-embed"></div></section><section id="page-media" class="widget media-grid" aria-label="Featured media"></section></div></div>
+    <div class="page-body"><div id="page-sections" class="page-sections"></div><div id="page-widgets" class="page-widgets"><section id="stream-panel" class="widget stream-panel" hidden><h3>Live on air</h3><p>OBS-compatible stream embed · OBS remains your broadcast app.</p><div id="stream-embed"></div></section><section id="page-media" class="widget media-grid" aria-label="Featured media"></section></div></div>
     <p id="page-credit" class="page-credit">Designed with SKYNZ Launch Canvas</p>
   </article>
   <p role="status" id="status" aria-live="polite"></p>

@@ -70,3 +70,7 @@ The original Launch Canvas, Firebase AI Logic integration, App Check setup, stan
 
 Licensed under [Apache License 2.0](LICENSE).
 
+
+### Working with saved pages
+
+Save under a different page title to keep a separate draft. Reopen lists the titles when multiple drafts exist. To import a design exported from Launch Canvas, drop the JSON file onto the editor or press Ctrl+O on Windows or Command+O on Mac. Review the imported page and save it locally when ready. This format is separate from the desktop Creator Designer JSON.

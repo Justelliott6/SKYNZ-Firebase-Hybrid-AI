@@ -1,11 +1,11 @@
+import {saveDesign,loadDesign,projectTitles,parseProject} from './projects.js';
 import './style.css';
 import {firebaseDraft, firebaseReady} from './firebase-ai.js';
 import {floaterDraft, normalizeMedia, palettes, streamTarget, validateDraft} from './draft.js';
 
 const get = id => document.getElementById(id);
 const editor = get('editor');
-const storageKey = 'skynz-launch-canvas:v2';
-const legacyStorageKey = 'skynz-launch-canvas:v1';
+let lastSaved;
 let mediaItems = [];
 let animationTimer;
 const samples = [
@@ -38,7 +38,7 @@ function renderMediaEditor() {
   const root = get('media-editor'); root.replaceChildren();
   mediaItems.forEach((item, index) => {
     const row = document.createElement('div'); row.className = 'media-row';
-    const text = document.createElement('span'); text.textContent = item.label + ' � ' + item.provider;
+    const text = document.createElement('span'); text.textContent = item.label + ' · ' + item.provider;
     const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'quiet'; remove.textContent = 'Remove'; remove.setAttribute('aria-label', 'Remove ' + item.label);
     remove.addEventListener('click', () => { mediaItems.splice(index, 1); renderMediaEditor(); renderPreview(); });
     row.append(text, remove); root.append(row);
@@ -103,7 +103,7 @@ function renderPreview() {
     const card = document.createElement('div'); card.className = 'media-card';
     const title = document.createElement('h3'); title.textContent = item.label; card.append(title);
     const src = embedSource(item);
-    if (src) card.append(frame(item.label + ' � ' + item.provider, src));
+    if (src) card.append(frame(item.label + ' · ' + item.provider, src));
     else { const link = document.createElement('a'); link.href = item.url; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = 'Open ' + item.label; card.append(link); }
     mediaRoot.append(card);
   });
@@ -133,13 +133,59 @@ function apply(design) {
   mediaItems = design.media;
   renderMediaEditor(); renderPreview();
 }
+function currentEdits() {
+  return JSON.stringify({...fields(), sections:getSections(), media:mediaItems});
+}
+function allowReplacement() {
+  return !lastSaved || lastSaved === currentEdits() || confirm('Replace your unsaved changes?');
+}
 function reopen(quiet = false) {
   try {
-    const saved = localStorage.getItem(storageKey) || localStorage.getItem(legacyStorageKey);
-    if (saved) { apply(validateDraft(JSON.parse(saved))); if (!quiet) status('Complete page design reopened.'); }
-    else if (!quiet) status('No saved page yet.');
+    const names = projectTitles(localStorage);
+    let title;
+    if (!quiet && names.length > 1) {
+      const choice = prompt('Choose a page number\n' + names.map((n,i) => (i+1)+'. '+n).join('\n'), '1');
+      if (choice === null) return;
+      title = names[Number(choice)-1];
+      if (!title) return status('Enter a number from the list.');
+    }
+    const design = loadDesign(localStorage,title);
+    if (!design) { if (!quiet) status('No saved page yet.'); return; }
+    if (!quiet && !allowReplacement()) return;
+    apply(design);
+    lastSaved = currentEdits();
+    if (!quiet) status('Complete page design reopened.');
   } catch { status('Could not read the saved page. Your editor was left as it was.'); }
 }
+async function importDesign(file) {
+  if (!file) return;
+  try {
+    if (file.size > 1000000) throw new Error();
+    const design = parseProject(await file.text());
+    if (!allowReplacement()) return;
+    apply(design);
+    status('Imported page JSON. Save to keep this design on this device.');
+  } catch { status('Choose a valid SKYNZ page JSON under 1 MB.'); }
+}
+const picker = document.createElement('input');
+picker.type = 'file';
+picker.accept = '.json,application/json';
+picker.onchange = () => { importDesign(picker.files[0]); picker.value = ''; };
+window.addEventListener('keydown', event => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o') {
+    event.preventDefault();
+    picker.click();
+  }
+});
+editor.addEventListener('dragover',event => {
+  if (event.dataTransfer.types.includes('Files')) event.preventDefault();
+});
+editor.addEventListener('drop',event => {
+  if (event.dataTransfer.files.length) {
+    event.preventDefault();
+    importDesign(event.dataTransfer.files[0]);
+  }
+});
 async function refreshModels() {
   const select = get('model'); const previous = select.value; select.replaceChildren();
   try {
@@ -154,7 +200,7 @@ async function ollama(prompt, model) {
   const response = await fetch('/api/local-ai', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model, prompt})});
   const payload = await response.json();
   if (!response.ok) throw new Error(payload.error || 'Ollama request failed.');
-  return {text: payload.text, source: 'Ollama � on this computer'};
+  return {text: payload.text, source: 'Ollama · on this computer'};
 }
 function updateRoute() {
   const route = get('route').value, firebaseRoute = route === 'hybrid' || route === 'cloud';
@@ -170,16 +216,17 @@ get('generate').addEventListener('submit', async event => {
   event.preventDefault();
   const brief = get('brief').value.trim(); if (!brief) return status('Enter a creator brief.');
   const run = get('run'), cloudConsent = get('consent').checked, route = get('route').value;
-  const deviceProgress = value => status('Preparing Gemini Nano � ' + Math.round(value * 100) + '%');
+  const deviceProgress = value => status('Preparing Gemini Nano · ' + Math.round(value * 100) + '%');
   get('consent').checked = false; run.disabled = true; let generating = true;
   const progress = value => { if (generating) deviceProgress(value); };
-  status('Lippy is briefing Floater � preparing your page design.');
+  status('Lippy is briefing Floater · preparing your page design.');
   try {
     const result = await floaterDraft({brief, route, cloudConsent, model: get('model').value}, {
       device: prompt => firebaseDraft(prompt, 'device', progress), hybrid: prompt => firebaseDraft(prompt, 'hybrid', progress),
       cloud: prompt => firebaseDraft(prompt, 'cloud', progress), ollama
     });
-    apply(result.draft); status('Page design ready � ' + result.source + '. Review and customize it before saving.');
+    if (!allowReplacement()) return status("Kept your edits.");
+    apply(result.draft); status('Page design ready · ' + result.source + '. Review and customize it before saving.');
   } catch (error) {
     console.error('SKYNZ Launch Canvas generation failed:', error);
     status(firebaseReady && route !== 'ollama' && !error.message.startsWith('AI returned') && !(['hybrid', 'cloud'].includes(route) && !cloudConsent)
@@ -199,7 +246,15 @@ editor.addEventListener('change', event => {
 });
 editor.addEventListener('submit', event => {
   event.preventDefault();
-  try { localStorage.setItem(storageKey, JSON.stringify(completeDesign())); status('Complete page design saved on this device.'); }
+  try {
+    if (get('media-label').value.trim() || get('media-url').value.trim()) return status('Add the pending media item or clear its fields before saving.');
+    const page = completeDesign();
+    const existing = loadDesign(localStorage,page.title);
+    if (existing && JSON.stringify(existing)!==JSON.stringify(page) && !confirm('Replace saved page “'+page.title+'”?')) return;
+    saveDesign(localStorage,page);
+    lastSaved = currentEdits();
+    status('Complete page design saved on this device.');
+  }
   catch (error) { status(error.message); }
 });
 get('media-add').addEventListener('click', () => {
@@ -222,5 +277,5 @@ get('example').addEventListener('click', () => { get('brief').value = samples[0]
 get('example-art').addEventListener('click', () => { get('brief').value = samples[1]; get('brief').focus(); });
 get('route').addEventListener('change', updateRoute); get('refresh').addEventListener('click', refreshModels);
 get('section-editor').addEventListener('input', renderPreview);
-reopen(true); renderMediaEditor(); renderPreview(); updateRoute();
+reopen(true); lastSaved = currentEdits(); renderMediaEditor(); renderPreview(); updateRoute();
 
